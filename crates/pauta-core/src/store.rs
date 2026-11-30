@@ -1106,6 +1106,64 @@ impl Workspace {
         Ok(moved)
     }
 
+    /// Moves a card to another board, at position `index` of `column` (0 = top,
+    /// `None` = bottom). Without `column` it keeps a column with the same id
+    /// (Rascunho → Rascunho), else lands in the target's inbox. The card file and
+    /// its attachments folder go to the target board; the id and links stay.
+    pub fn move_card_to_board(
+        &self,
+        id: &str,
+        board_id: &str,
+        column: Option<&str>,
+        index: Option<usize>,
+    ) -> Result<Card> {
+        let (path, from) = self.locate_card(id)?;
+        let current = self.read_card_file(&path, &from, &self.config()?)?.0;
+        if from.id == board_id {
+            return self.move_card(id, column.unwrap_or(&current.column), index);
+        }
+        let target = self.board(board_id)?;
+        let column = match column {
+            Some(c) => match target.column(c) {
+                Some(col) => col.id.clone(),
+                None => return rule(format!("coluna '{c}' não existe no quadro '{board_id}'")),
+            },
+            None => target
+                .column(&current.column)
+                .or_else(|| target.inbox())
+                .or_else(|| target.columns.first())
+                .map(|c| c.id.clone())
+                .ok_or_else(|| Error::Rule(format!("o quadro '{board_id}' não tem colunas")))?,
+        };
+        let others = self.column_ranks(&target, &column, id)?;
+        let plan = self.plan_rank(&others, index);
+        let name = path.file_name().unwrap_or_default();
+        let dest = self.relocate(&path, &target.dir.join("cards").join(name), "move_card_to_board")?;
+        let moved = self.edit_card(id, None, "move_card", |doc, _, _, _| {
+            doc.set("column", &Y::str(&column));
+            doc.set("rank", &Y::Quoted(plan.rank.clone()));
+            Ok(())
+        });
+        let moved = match moved {
+            Ok(c) => c,
+            Err(e) => {
+                // Put the file back so the card is not left half-moved.
+                let _ = fs::rename(&dest, &path);
+                return Err(e);
+            }
+        };
+        let assets = from.dir.join("assets").join(&current.id);
+        if assets.is_dir() {
+            self.relocate(
+                &assets,
+                &target.dir.join("assets").join(&current.id),
+                "move_card_to_board",
+            )?;
+        }
+        self.apply_rank_plan(&plan);
+        Ok(moved)
+    }
+
     /// Schedules the card's publication at `at`, or at the next free slot of its
     /// network, and moves it to the board's "scheduled" column.
     pub fn schedule_post(&self, id: &str, at: Option<&str>) -> Result<Card> {

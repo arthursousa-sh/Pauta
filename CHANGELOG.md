@@ -2,6 +2,10 @@
 
 As versões seguem o [versionamento semântico](https://semver.org/lang/pt-BR/). Cada versão sai como pré-lançamento e só vira estável depois de uso real.
 
+## [Não lançado]
+
+- Cartões mudam de quadro: arraste o cartão até a aba de outro quadro, ou escolha o quadro no campo Quadro do editor. Ele cai na coluna de mesmo nome (Rascunho → Rascunho) ou, se ela não existir, na coluna de entrada, e os anexos vão junto. No MCP, `pauta_move_card` aceita `board`.
+
 ## [0.1.0] - 2026-11-06
 
 Primeira versão instalável.

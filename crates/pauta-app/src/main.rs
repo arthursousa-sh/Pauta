@@ -81,6 +81,7 @@ fn main() {
             commands::create_card,
             commands::update_card,
             commands::move_card,
+            commands::move_card_to_board,
             commands::schedule_post,
             commands::mark_published,
             commands::duplicate_card,

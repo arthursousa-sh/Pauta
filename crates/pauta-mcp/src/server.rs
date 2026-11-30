@@ -360,10 +360,13 @@ pub struct UpdateCard {
 #[derive(Deserialize, JsonSchema)]
 pub struct MoveCard {
     pub id: String,
-    /// Target column id.
-    pub column: String,
+    /// Target column id. With `board`, optional: omitted keeps a column with the
+    /// same id on the target board, else its first (inbox) column.
+    pub column: Option<String>,
     /// 0 = top of the column. Omit for the bottom.
     pub position: Option<usize>,
+    /// Target board id, to move the card to another board. Omit to stay on the same board.
+    pub board: Option<String>,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -638,10 +641,19 @@ impl Pauta {
         ok(card_summary(&tryt!(ws.update_card(&a.id, None, &patch))))
     }
 
-    #[tool(description = "Move um cartão para uma coluna (e posição) do mesmo quadro.")]
+    #[tool(
+        description = "Move um cartão para uma coluna (e posição), no mesmo quadro ou em outro (board). Entre quadros, o arquivo e os anexos vão junto e o id não muda."
+    )]
     async fn pauta_move_card(&self, Parameters(a): Parameters<MoveCard>) -> ToolResult {
         let ws = tryt!(self.ws("pauta_move_card"));
-        ok(card_summary(&tryt!(ws.move_card(&a.id, &a.column, a.position))))
+        let moved = match (&a.board, &a.column) {
+            (Some(b), col) => ws.move_card_to_board(&a.id, b, col.as_deref(), a.position),
+            (None, Some(col)) => ws.move_card(&a.id, col, a.position),
+            (None, None) => Err(pauta_core::Error::Rule(
+                "informe a coluna (column) ou o quadro (board)".into(),
+            )),
+        };
+        ok(card_summary(&tryt!(moved)))
     }
 
     #[tool(

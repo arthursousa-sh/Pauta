@@ -182,11 +182,13 @@
               onkeydown={(e) => onCardKey(e, c, colIdx)}
               ondragstart={(e) => {
                 dragId = c.id;
+                app.draggingCard = c.id;
                 e.dataTransfer?.setData("text/plain", c.id);
                 if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
               }}
               ondragend={() => {
                 dragId = null;
+                app.draggingCard = null;
                 dropTarget = null;
               }}
             />

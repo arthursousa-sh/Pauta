@@ -21,6 +21,8 @@ export const app = $state({
   view: "home" as View,
   calendarMode: "month" as CalendarMode,
   boardId: null as string | null,
+  /** Card being dragged on a board, so the board tabs can take it as a drop. */
+  draggingCard: null as string | null,
   /** Card open in the side editor. */
   openCard: null as string | null,
   /** Event open in the editor; "new" with `newEventDate` to create one. */

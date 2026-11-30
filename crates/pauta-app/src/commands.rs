@@ -233,6 +233,20 @@ pub fn move_card(app: AppHandle, state: State<AppState>, id: String, column: Str
 }
 
 #[tauri::command]
+pub fn move_card_to_board(
+    app: AppHandle,
+    state: State<AppState>,
+    id: String,
+    board: String,
+    column: Option<String>,
+    index: Option<usize>,
+) -> R<Card> {
+    write(&app, &state, |w| {
+        w.move_card_to_board(&id, &board, column.as_deref(), index)
+    })
+}
+
+#[tauri::command]
 pub fn schedule_post(app: AppHandle, state: State<AppState>, id: String, at: Option<String>) -> R<Card> {
     write(&app, &state, |w| w.schedule_post(&id, at.as_deref()))
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { api, type BoardKind, type Column, type ColumnRole } from "../lib/api";
+  import { api, type Board, type BoardKind, type Column, type ColumnRole } from "../lib/api";
   import { t } from "../lib/i18n";
   import { app, board as boardById, fail, toast } from "../lib/store.svelte";
   import BoardView from "./BoardView.svelte";
@@ -117,6 +117,32 @@
     }
   }
 
+  // Dropping a dragged card on another board's tab moves it there (same column id, else inbox).
+  let dropBoard = $state<string | null>(null);
+
+  function onTabDragOver(e: DragEvent, id: string) {
+    if (!app.draggingCard || id === app.boardId) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+    dropBoard = id;
+  }
+
+  async function onTabDrop(e: DragEvent, target: Board) {
+    e.preventDefault();
+    const id = app.draggingCard;
+    app.draggingCard = null;
+    dropBoard = null;
+    if (!id || target.id === app.boardId) return;
+    const title = app.index?.cards.find((c) => c.id === id)?.title ?? "";
+    try {
+      const moved = await api.moveCardToBoard(id, target.id);
+      const column = target.columns.find((c) => c.id === moved.column)?.name ?? moved.column;
+      toast(t("board.moved_to_board", { title, board: target.name, column }));
+    } catch (err) {
+      fail(err);
+    }
+  }
+
   const roles: (ColumnRole | "")[] = ["", "inbox", "scheduled", "done"];
 </script>
 
@@ -132,8 +158,16 @@
           aria-controls="board-panel"
           tabindex={b.id === app.boardId ? 0 : -1}
           style:--board-color={b.color ?? "var(--accent)"}
+          class:droppable={app.draggingCard && b.id !== app.boardId}
+          class:drop-over={dropBoard === b.id}
+          title={app.draggingCard && b.id !== app.boardId ? t("board.drop_on_tab", { board: b.name }) : undefined}
           onclick={() => (app.boardId = b.id)}
           onkeydown={(e) => onTabKey(e, i)}
+          ondragover={(e) => onTabDragOver(e, b.id)}
+          ondragleave={(e) => {
+            if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node) && dropBoard === b.id) dropBoard = null;
+          }}
+          ondrop={(e) => onTabDrop(e, b)}
         >
           <span class="dot" aria-hidden="true"></span>{b.name}
           <span class="sr-only">({t(`board.kind_${b.kind}`)})</span>
@@ -297,6 +331,17 @@
     background: var(--text);
     color: var(--bg);
     font-weight: 600;
+  }
+
+  /* While a card is dragged, the other boards' tabs read as drop targets. */
+  .tab.droppable {
+    outline: 1px dashed var(--border);
+    outline-offset: -1px;
+  }
+
+  .tab.drop-over {
+    outline: 2px solid var(--focus);
+    color: var(--text);
   }
 
   /* The dot keeps the colour of the board as data; the ring keeps it visible on the current tab. */

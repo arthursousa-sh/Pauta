@@ -1809,3 +1809,94 @@ fn git_conflict_markers_in_a_header_make_the_card_invalid_and_untouched() {
     ws.move_card(RUST_IG, "idea", Some(0)).unwrap();
     assert_eq!(fs::read_to_string(&path).unwrap(), conflicted);
 }
+
+#[test]
+fn move_card_to_board_keeps_matching_column_and_moves_attachments() {
+    let (dir, ws, _) = sample();
+    let artigos = ws
+        .create_board("Artigos", pauta_core::model::BoardKind::Content, None)
+        .unwrap();
+    let card = ws.card(RUST_LI).unwrap();
+    let assets = dir.path().join("boards/conteudo/assets").join(RUST_LI);
+    fs::create_dir_all(&assets).unwrap();
+    fs::write(assets.join("arte.png"), b"png").unwrap();
+
+    let moved = ws.move_card_to_board(RUST_LI, &artigos.id, None, None).unwrap();
+
+    assert_eq!(moved.board, artigos.id);
+    // Agendado exists on both content boards, so the card keeps its column.
+    assert_eq!(moved.column, card.column);
+    assert_eq!(moved.title, card.title);
+    assert_eq!(moved.links.siblings, card.links.siblings);
+    assert!(!card.path.exists());
+    assert!(
+        moved
+            .path
+            .starts_with(dir.path().join("boards").join(&artigos.id).join("cards"))
+    );
+    assert!(
+        dir.path()
+            .join("boards")
+            .join(&artigos.id)
+            .join("assets")
+            .join(RUST_LI)
+            .join("arte.png")
+            .exists()
+    );
+    assert!(!assets.exists());
+    let raw = fs::read_to_string(&moved.path).unwrap();
+    assert!(raw.contains("mood: empolgado"), "unknown fields survive: {raw}");
+
+    let index = ws.load().unwrap();
+    assert_eq!(index.cards.iter().filter(|c| c.id == RUST_LI).count(), 1);
+    assert_eq!(index.card(RUST_LI).unwrap().board, artigos.id);
+}
+
+#[test]
+fn move_card_to_board_falls_back_to_inbox_and_honors_column_and_position() {
+    let (_dir, ws, _) = sample();
+    // `scheduled` does not exist on a project board: the card lands in its inbox.
+    let moved = ws.move_card_to_board(RUST_LI, "dungeon-meister", None, None).unwrap();
+    assert_eq!(moved.board, "dungeon-meister");
+    let inbox = ws
+        .load()
+        .unwrap()
+        .board("dungeon-meister")
+        .unwrap()
+        .inbox()
+        .unwrap()
+        .id
+        .clone();
+    assert_eq!(moved.column, inbox);
+
+    let first = ws
+        .move_card_to_board(RUST_IG, "dungeon-meister", Some(&inbox), Some(0))
+        .unwrap();
+    let index = ws.load().unwrap();
+    let order: Vec<&str> = index
+        .column_cards("dungeon-meister", &inbox)
+        .iter()
+        .map(|c| c.id.as_str())
+        .collect();
+    assert_eq!(order.first(), Some(&first.id.as_str()));
+
+    assert!(
+        ws.move_card_to_board(CRLF, "dungeon-meister", Some("nope"), None)
+            .is_err()
+    );
+    assert_eq!(
+        ws.card(CRLF).unwrap().board,
+        "conteudo",
+        "a refused move leaves the card where it was"
+    );
+    assert!(ws.move_card_to_board(CRLF, "nope", None, None).is_err());
+
+    // Same board: a plain column move.
+    let same = ws
+        .move_card_to_board(TASK, "dungeon-meister", Some("doing"), None)
+        .unwrap();
+    assert_eq!(
+        (same.board.as_str(), same.column.as_str()),
+        ("dungeon-meister", "doing")
+    );
+}

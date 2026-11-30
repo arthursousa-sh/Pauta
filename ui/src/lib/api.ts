@@ -399,6 +399,8 @@ export const api = {
   updateCard: (id: string, patch: CardPatch, expected?: string) =>
     invoke<Card>("update_card", { id, patch, expected: expected ?? null }),
   moveCard: (id: string, column: string, index: number | null) => invoke<Card>("move_card", { id, column, index }),
+  moveCardToBoard: (id: string, board: string, column: string | null = null, index: number | null = null) =>
+    invoke<Card>("move_card_to_board", { id, board, column, index }),
   schedulePost: (id: string, at?: string) => invoke<Card>("schedule_post", { id, at: at ?? null }),
   markPublished: (id: string, url?: string, at?: string) =>
     invoke<Card>("mark_published", { id, url: url ?? null, at: at ?? null }),

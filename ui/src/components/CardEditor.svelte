@@ -19,7 +19,8 @@
     | "pub_at" | "pub_status" | "pub_url" | "metrics";
 
   const stored = $derived(cardById(id));
-  const brd = $derived(boardById(stored?.board));
+  let boardSel = $state("");
+  const brd = $derived(boardById(boardSel || stored?.board));
   const networks = $derived(app.index?.config.networks ?? []);
 
   let baseHash = $state("");
@@ -73,6 +74,7 @@
     network = c.network ?? "";
     kind = c.kind;
     column = c.column;
+    boardSel = c.board;
     linksBoard = c.links.board ?? "";
     pubAt = localInput(c.publication?.at);
     pubStatus = c.publication?.status ?? "planned";
@@ -169,6 +171,23 @@
 
   async function flush() {
     if (dirty.size) await save();
+  }
+
+  /** Moving to another board is its own write, not part of the autosaved patch. */
+  async function changeBoard() {
+    const to = boardSel;
+    if (!stored || to === stored.board) return;
+    await flush();
+    try {
+      const moved = await api.moveCardToBoard(id, to);
+      load(moved);
+      const target = boardById(to);
+      const col = target?.columns.find((c) => c.id === moved.column)?.name ?? moved.column;
+      toast(t("board.moved_to_board", { title: moved.title, board: target?.name ?? to, column: col }));
+    } catch (e) {
+      boardSel = stored.board;
+      fail(e);
+    }
   }
 
   function close() {
@@ -272,6 +291,12 @@
     </header>
 
     <div class="grid">
+      <label class="field">
+        {t("card.board")}
+        <select bind:value={boardSel} onchange={changeBoard}>
+          {#each app.index?.boards ?? [] as b (b.id)}<option value={b.id}>{b.name}</option>{/each}
+        </select>
+      </label>
       <label class="field">
         {t("card.column")}
         <select bind:value={column} onchange={() => touch("column", 0)}>
