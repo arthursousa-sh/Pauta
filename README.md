@@ -18,7 +18,7 @@ Tudo fica em arquivos Markdown + YAML numa pasta sua (legíveis no Obsidian, ver
 
 ## Instalação
 
-Baixe o `.deb` da [lista de versões](https://github.com/verocai-vrc/Pauta/releases) e instale (testado no Ubuntu 26.04):
+Baixe o `.deb` da [lista de versões](https://github.com/arthursousa-sh/Pauta/releases) e instale (testado no Ubuntu 26.04):
 
 ```sh
 sudo apt install ./Pauta_0.1.0_amd64.deb
