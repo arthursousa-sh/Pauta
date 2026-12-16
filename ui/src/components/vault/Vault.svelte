@@ -109,7 +109,7 @@
           onkeydown={onSearchKey}
           placeholder={t("vault.search")}
           aria-label={t("vault.search")}
-          aria-controls="vault-results"
+          aria-controls={query.trim() ? "vault-results" : undefined}
         />
         {#if query.trim()}
           <ul id="vault-results" class="results" aria-label={t("vault.results")}>

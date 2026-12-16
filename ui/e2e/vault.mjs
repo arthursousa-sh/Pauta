@@ -1,0 +1,95 @@
+// The Vault tab: the graph, search, the note pane with its links, "No Pauta", and the empty state.
+import { audit, finish, newPage, problems } from "./harness.mjs";
+
+const record = () => {
+  window.__calls = [];
+  window.__override = (cmd, args) => {
+    if (["open_url", "open_in_obsidian"].includes(cmd)) {
+      window.__calls.push([cmd, args]);
+      return null;
+    }
+    return undefined;
+  };
+};
+
+const title = (page) => page.locator("#vault-note-title").textContent();
+
+for (const scheme of ["light", "dark"]) {
+  const page = await newPage(scheme, { init: record });
+  await page.click("nav >> text=Vault");
+  const label = await page.locator('.graph[role="img"]').getAttribute("aria-label");
+  if (!label?.includes("8 notas") || !label.includes("12 ligações")) problems.push(`[${scheme}] graph label: ${label}`);
+  const legend = await page.locator(".legend").textContent();
+  for (const f of ["decisoes", "ideias", "journal", "projetos", "raiz", "quadro do Pauta"]) {
+    if (!legend.includes(f)) problems.push(`[${scheme}] legend misses ${f}: ${legend}`);
+  }
+
+  // Search is the keyboard's way in: accents and case do not matter, Enter opens the best match.
+  await page.fill('input[type="search"]', "MECANICAS");
+  const results = await page.locator("#vault-results button").allTextContents();
+  if (results.length !== 1 || !results[0].includes("Ideias de mecânicas")) problems.push(`[${scheme}] search results: ${results}`);
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#vault-note-title");
+  if ((await title(page)) !== "Ideias de mecânicas") problems.push(`[${scheme}] Enter opened ${await title(page)}`);
+  if ((await page.locator(".note .unresolved").textContent()) !== "Nota que não existe") problems.push(`[${scheme}] unresolved link not marked`);
+  if (await page.locator(".note .info").count()) problems.push(`[${scheme}] a note without pauta_quadro shows No Pauta`);
+
+  // A wikilink opens the other note in the same pane.
+  await page.click('.note a[data-note="projetos/Dungeon Meister.md"]');
+  await page.waitForFunction(() => document.querySelector("#vault-note-title")?.textContent === "Dungeon Meister");
+  const info = await page.locator(".note .info").textContent();
+  for (const s of ["No Pauta", "Dungeon Meister", "Prazos", "Em andamento", "Posts", "Abrir quadro"]) {
+    if (!info.includes(s)) problems.push(`[${scheme}] No Pauta misses "${s}"`);
+  }
+  await audit(page, "vault-note", scheme);
+
+  // Links never navigate the window: external ones go to the browser, editing goes to Obsidian.
+  const before = page.url();
+  await page.click('.note a[href^="https://"]');
+  await page.click("text=Abrir no Obsidian");
+  const calls = await page.evaluate(() => window.__calls);
+  if (page.url() !== before) problems.push(`[${scheme}] an external link navigated the app to ${page.url()}`);
+  if (JSON.stringify(calls) !== JSON.stringify([["open_url", { url: "https://example.com/dungeon-meister" }], ["open_in_obsidian", { path: "projetos/Dungeon Meister.md" }]])) {
+    problems.push(`[${scheme}] link and Obsidian calls: ${JSON.stringify(calls)}`);
+  }
+
+  // A card in "No Pauta" opens in the card editor.
+  await page.locator(".note .info .line").first().click();
+  if (!(await page.locator("aside.editor").count())) {
+    problems.push(`[${scheme}] clicking a card in No Pauta did not open the editor`);
+  }
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  if (await page.locator("#vault-note-title").count()) problems.push(`[${scheme}] Esc did not close the note`);
+  await page.close();
+}
+
+// What a note says is untrusted: it is sanitized before it is shown.
+const hostile = await newPage("light", {
+  init: () => {
+    window.__override = (cmd) =>
+      cmd === "vault_note"
+        ? { path: "x.md", title: "x", boards: [], links: {}, body: '<img src=x onerror="window.__xss=1"> <script>window.__xss=2</script> [a](javascript:window.__xss=3)' }
+        : undefined;
+  },
+});
+await hostile.click("nav >> text=Vault");
+await hostile.fill('input[type="search"]', "Início");
+await hostile.keyboard.press("Enter");
+await hostile.waitForSelector("#vault-note-title");
+await hostile.click(".note .body a").catch(() => {});
+await hostile.waitForTimeout(300);
+if (await hostile.evaluate(() => window.__xss)) problems.push("a script in a note ran");
+if (await hostile.locator(".note .body img[onerror], .note .body script").count()) problems.push("a note kept an event handler or script");
+
+// Without a vault, the tab says so and points to Settings.
+const none = await newPage("light", {
+  init: () => {
+    window.__override = (cmd) => (cmd === "vault_index" ? Promise.reject({ kind: "no_vault", message: "nenhum vault" }) : undefined);
+  },
+});
+await none.click("nav >> text=Vault");
+await none.click("text=Abrir Configurações");
+if (!(await none.locator("text=Vault do Obsidian").count())) problems.push("the empty state did not lead to the vault setting");
+
+await finish("ok: the Vault tab shows the graph, searches, opens notes and links, and shows what Pauta knows");

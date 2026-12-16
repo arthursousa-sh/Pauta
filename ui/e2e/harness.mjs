@@ -67,6 +67,8 @@ export async function newPage(scheme = "light", { init } = {}) {
     window.__fixtures = data;
     // Delivers a backend event to the app, as the tray and the notifications do.
     window.__emit = (event, payload) => (listeners[event] ?? []).forEach((id) => callbacks[id]({ event, id, payload }));
+    // `unlisten` from @tauri-apps/api/event calls into the event plugin's own globals.
+    window.__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => {} };
     window.__TAURI_INTERNALS__ = {
       transformCallback: (f) => {
         callbacks[++cb] = f;

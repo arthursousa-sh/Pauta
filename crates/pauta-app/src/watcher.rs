@@ -71,7 +71,10 @@ mod tests {
         // The vault itself lives under a hidden folder; only what is inside it counts.
         let root = Path::new("/home/a/.hermes/vault");
         assert!(relevant(&changed("/home/a/.hermes/vault/projetos/Pauta.md"), root));
-        assert!(!relevant(&changed("/home/a/.hermes/vault/.obsidian/workspace.json"), root));
+        assert!(!relevant(
+            &changed("/home/a/.hermes/vault/.obsidian/workspace.json"),
+            root
+        ));
         assert!(!relevant(&changed("/home/a/.hermes/vault/.git/index"), root));
         assert!(!relevant(&changed("/home/a/.hermes/vault/nota.md~"), root));
     }

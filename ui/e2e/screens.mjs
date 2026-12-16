@@ -151,7 +151,7 @@ const capture = await check.evaluate(() => {
 });
 if (capture.lines !== 1) problems.push(`capture label breaks into ${capture.lines} lines`);
 if (!capture.inside) problems.push("capture shortcut falls outside the button");
-for (const [key, label] of [["1", "Início"], ["2", "Quadros"], ["3", "Calendário"], ["4", "Ritmo"], ["5", "Configurações"]]) {
+for (const [key, label] of [["1", "Início"], ["2", "Quadros"], ["3", "Calendário"], ["4", "Ritmo"], ["5", "Vault"], ["6", "Configurações"]]) {
   await check.keyboard.press(`Alt+${key}`);
   const current = await check.locator('nav [aria-current="page"]').textContent();
   if (!current?.includes(label)) problems.push(`Alt+${key} did not open ${label}: ${current}`);
