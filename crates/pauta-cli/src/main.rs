@@ -30,7 +30,10 @@ fn main() -> anyhow::Result<()> {
         let index = pauta_core::vault::scan(&vault)?;
         let mut notes = serde_json::Map::new();
         for n in &index.notes {
-            notes.insert(n.path.clone(), serde_json::to_value(pauta_core::vault::read_note(&vault, &n.path)?)?);
+            notes.insert(
+                n.path.clone(),
+                serde_json::to_value(pauta_core::vault::read_note(&vault, &n.path)?)?,
+            );
         }
         println!("{}", serde_json::json!({ "index": index, "notes": notes }));
         return Ok(());

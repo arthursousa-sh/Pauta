@@ -115,6 +115,9 @@ fn main() {
             commands::set_preference,
             commands::mcp_snippet,
             commands::open_capture,
+            commands::vault_index,
+            commands::vault_note,
+            commands::open_in_obsidian,
             commands::close_capture,
         ])
         .setup(move |app| {
@@ -143,6 +146,7 @@ fn main() {
             }) {
                 eprintln!("atalho global {CAPTURE_SHORTCUT} indisponível: {e}");
             }
+            state::watch_vault(&handle);
             notifier::start(handle.clone());
             if !hidden || handle.state::<AppState>().workspace().is_none() {
                 show_main(&handle);
