@@ -69,7 +69,7 @@ const hostile = await newPage("light", {
   init: () => {
     window.__override = (cmd) =>
       cmd === "vault_note"
-        ? { path: "x.md", title: "x", boards: [], links: {}, body: '<img src=x onerror="window.__xss=1"> <script>window.__xss=2</script> [a](javascript:window.__xss=3)' }
+        ? { path: "x.md", title: "x", boards: [], links: {}, body: '<img src=x onerror="window.__xss=1"> <script>window.__xss=2</script> [a](javascript:window.__xss=3)\n\n<style>.note { display: none }</style>' }
         : undefined;
   },
 });
@@ -81,6 +81,8 @@ await hostile.click(".note .body a").catch(() => {});
 await hostile.waitForTimeout(300);
 if (await hostile.evaluate(() => window.__xss)) problems.push("a script in a note ran");
 if (await hostile.locator(".note .body img[onerror], .note .body script").count()) problems.push("a note kept an event handler or script");
+// CSS written for Obsidian must not restyle Pauta.
+if (await hostile.locator("style", { hasText: ".note { display: none }" }).count()) problems.push("a note's <style> reached the page");
 
 // Without a vault, the tab says so and points to Settings.
 const none = await newPage("light", {
