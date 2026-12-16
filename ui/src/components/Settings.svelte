@@ -107,6 +107,11 @@
     }
   }
 
+  async function chooseVault() {
+    const picked = await open({ directory: true });
+    if (typeof picked === "string") await setPref("vault_root", picked);
+  }
+
   async function copy(text: string) {
     await api.copyText(text).then(() => toast(t("common.copied"))).catch(fail);
   }
@@ -236,6 +241,27 @@
     </section>
   {/if}
 
+  {#if prefs}
+    <section class="panel form">
+      <h2>{t("settings.vault")}</h2>
+      <div class="row">
+        {#if prefs.vault_root}
+          <code>{prefs.vault_root}</code>
+          <span class="small muted">{t(prefs.vault_detected ? "settings.vault_detected" : "settings.vault_chosen")}</span>
+        {:else}
+          <span class="muted">{t("settings.vault_none")}</span>
+        {/if}
+      </div>
+      <div class="row">
+        <button onclick={chooseVault}>{t("settings.vault_choose")}</button>
+        {#if prefs.vault_root && !prefs.vault_detected}
+          <button onclick={() => setPref("vault_root", null)}>{t("settings.vault_use_detected")}</button>
+        {/if}
+      </div>
+      <p class="small muted">{t("settings.vault_hint")}</p>
+    </section>
+  {/if}
+
   <section class="panel form">
     <h2>{t("settings.mcp")}</h2>
     <p class="small muted">{t("settings.mcp_intro")}</p>
@@ -253,7 +279,7 @@
     <h2>{t("settings.shortcuts")}</h2>
     <dl>
       <dt>Ctrl+K</dt><dd>{t("settings.sc_palette")}</dd>
-      <dt>Alt+1…5</dt><dd>{t("settings.sc_views")}</dd>
+      <dt>Alt+1…6</dt><dd>{t("settings.sc_views")}</dd>
       <dt>Ctrl+Shift+I</dt><dd>{t("settings.sc_capture")}</dd>
       <dt>Ctrl+Alt+P</dt><dd>{t("settings.sc_global")}</dd>
       <dt>Alt+← → ↑ ↓</dt><dd>{t("settings.sc_move")}</dd>

@@ -2,6 +2,7 @@
 //!
 //! pauta-cli [--root DIR] boards | cards [BOARD] | today | agenda [FROM TO] | invalid | init
 //!           | index-json | agenda-json FROM TO   (JSON as the app receives it)
+//!           | vault-json VAULT   (the vault index and every note, for UI fixtures)
 
 use anyhow::Context;
 use pauta_core::schedule;
@@ -24,6 +25,19 @@ fn main() -> anyhow::Result<()> {
         None => locate::resolve_root(),
     };
     let cmd = args.first().map(String::as_str).unwrap_or("help");
+    if cmd == "vault-json" {
+        let vault = locate::expand(args.get(1).context("vault-json PASTA")?);
+        let index = pauta_core::vault::scan(&vault)?;
+        let mut notes = serde_json::Map::new();
+        for n in &index.notes {
+            notes.insert(
+                n.path.clone(),
+                serde_json::to_value(pauta_core::vault::read_note(&vault, &n.path)?)?,
+            );
+        }
+        println!("{}", serde_json::json!({ "index": index, "notes": notes }));
+        return Ok(());
+    }
     if cmd == "init" {
         let ws = Workspace::init(&root, &pauta_core::templates::default_seed())?;
         println!("pasta de dados pronta em {}", ws.root().display());

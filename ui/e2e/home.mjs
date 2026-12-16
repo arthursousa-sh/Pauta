@@ -52,7 +52,7 @@ group("nav", async () => {
   const p = await home(typicalHome);
   expect(await onView(p, "Início"), "the app does not open on Início");
   const labels = await p.locator("nav ul .label").allTextContents();
-  expect(labels.join() === "Início,Quadros,Calendário,Ritmo,Configurações", `sidebar: ${labels}`);
+  expect(labels.join() === "Início,Quadros,Calendário,Ritmo,Vault,Configurações", `sidebar: ${labels}`);
   expect((await p.locator("h1").count()) === 1, "Início needs exactly one h1");
   expect(!(await p.locator("main.content.paper").count()), "Início must not sit on ruled paper");
 

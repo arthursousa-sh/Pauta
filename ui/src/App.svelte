@@ -10,6 +10,7 @@
   import Calendar from "./components/Calendar.svelte";
   import Rhythm from "./components/Rhythm.svelte";
   import Settings from "./components/Settings.svelte";
+  import Vault from "./components/vault/Vault.svelte";
   import CardEditor from "./components/CardEditor.svelte";
   import EventEditor from "./components/EventEditor.svelte";
   import CommandPalette from "./components/CommandPalette.svelte";
@@ -21,7 +22,8 @@
     { id: "boards", key: "nav.boards", icon: "columns-3", shortcut: "Alt+2" },
     { id: "calendar", key: "nav.calendar", icon: "calendar", shortcut: "Alt+3" },
     { id: "rhythm", key: "nav.rhythm", icon: "chart-column", shortcut: "Alt+4" },
-    { id: "settings", key: "nav.settings", icon: "settings", shortcut: "Alt+5" },
+    { id: "vault", key: "nav.vault", icon: "share-2", shortcut: "Alt+5" },
+    { id: "settings", key: "nav.settings", icon: "settings", shortcut: "Alt+6" },
   ];
   const SEARCH_SHORTCUT = "Ctrl+K";
   const CAPTURE_SHORTCUT = "Ctrl+Shift+I";
@@ -53,7 +55,7 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
       app.paletteOpen = !app.paletteOpen;
-    } else if (e.altKey && ["1", "2", "3", "4", "5"].includes(e.key)) {
+    } else if (e.altKey && ["1", "2", "3", "4", "5", "6"].includes(e.key)) {
       e.preventDefault();
       app.view = views[Number(e.key) - 1].id;
     } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "i") {
@@ -131,6 +133,8 @@
           <Calendar />
         {:else if app.view === "rhythm"}
           <Rhythm />
+        {:else if app.view === "vault"}
+          <Vault />
         {:else}
           <Settings />
         {/if}

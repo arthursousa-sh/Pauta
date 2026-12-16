@@ -488,15 +488,21 @@ pub struct Preferences {
     close_to_tray: bool,
     autostart: bool,
     theme: String,
+    /// The vault in use on this machine, chosen or detected.
+    vault_root: Option<PathBuf>,
+    vault_detected: bool,
 }
 
 #[tauri::command]
 pub fn get_preferences(app: AppHandle) -> Preferences {
     let s = crate::settings::load();
+    let (vault_root, vault_detected) = crate::settings::vault_root();
     Preferences {
         close_to_tray: s.close_to_tray,
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         theme: s.theme,
+        vault_root,
+        vault_detected,
     }
 }
 
@@ -511,6 +517,17 @@ pub fn set_preference(app: AppHandle, key: String, value: serde_json::Value) -> 
         ("close_to_tray", serde_json::Value::Bool(on)) => crate::settings::set("close_to_tray", Y::Bool(*on))?,
         ("theme", serde_json::Value::String(t)) if ["system", "light", "dark"].contains(&t.as_str()) => {
             crate::settings::set("theme", Y::str(t))?
+        }
+        ("vault_root", serde_json::Value::String(p)) => {
+            if !pauta_core::locate::expand(p).is_dir() {
+                return Err(CmdError::plain("rule", format!("pasta não encontrada: {p}")));
+            }
+            crate::settings::set("vault_root", Y::str(p))?;
+            crate::state::watch_vault(&app);
+        }
+        ("vault_root", serde_json::Value::Null) => {
+            crate::settings::unset("vault_root")?;
+            crate::state::watch_vault(&app);
         }
         _ => return Err(CmdError::plain("rule", format!("preferência inválida: {key}"))),
     }
@@ -563,4 +580,30 @@ pub fn close_capture(app: AppHandle) {
     if let Some(w) = app.get_webview_window("capture") {
         let _ = w.close();
     }
+}
+
+fn vault() -> R<PathBuf> {
+    crate::settings::vault_root()
+        .0
+        .ok_or_else(|| CmdError::plain("no_vault", "nenhum vault do Obsidian configurado"))
+}
+
+// The vault commands are async so a large vault is read off the main thread.
+#[tauri::command]
+pub async fn vault_index() -> R<pauta_core::vault::VaultIndex> {
+    Ok(pauta_core::vault::scan(&vault()?)?)
+}
+
+#[tauri::command]
+pub async fn vault_note(path: String) -> R<pauta_core::vault::VaultNote> {
+    Ok(pauta_core::vault::read_note(&vault()?, &path)?)
+}
+
+/// Editing happens in Obsidian; Pauta never writes to the vault (ADR 0011).
+#[tauri::command]
+pub fn open_in_obsidian(app: AppHandle, path: String) -> R<()> {
+    let full = pauta_core::vault::note_path(&vault()?, &path)?;
+    app.opener()
+        .open_url(pauta_core::vault::obsidian_uri(&full), None::<&str>)
+        .map_err(CmdError::other)
 }

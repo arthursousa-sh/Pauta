@@ -13,7 +13,7 @@
     "release:build": "cargo build --release -p pauta-mcp && tauri build",
     "test:a11y": "node ui/e2e/screens.mjs",
     "lint": "eslint ui eslint.config.js",
-    "test:browser": "node ui/e2e/autosave.mjs && node ui/e2e/screens.mjs && node ui/e2e/home.mjs && node ui/e2e/move-board.mjs",
+    "test:browser": "node ui/e2e/autosave.mjs && node ui/e2e/screens.mjs && node ui/e2e/home.mjs && node ui/e2e/move-board.mjs && node ui/e2e/vault.mjs",
     "test:e2e": "node ui/e2e/tauri.mjs"
   },
   "devDependencies": {
@@ -21,6 +21,7 @@
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@tauri-apps/cli": "^2",
     "@tsconfig/svelte": "^5.0.8",
+    "@types/d3-force": "^3",
     "axe-core": "^4.14.0",
     "eslint": "^9",
     "eslint-plugin-svelte": "^3.23.1",
@@ -43,6 +44,7 @@
     "@tauri-apps/plugin-clipboard-manager": "^2",
     "@tauri-apps/plugin-dialog": "^2",
     "@tauri-apps/plugin-opener": "^2",
+    "d3-force": "^3",
     "dompurify": "^3.4.17",
     "marked": "^18.1.2"
   }

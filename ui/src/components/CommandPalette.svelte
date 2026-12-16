@@ -24,6 +24,7 @@
       { label: t("nav.boards"), hint: t("palette.view"), run: () => (app.view = "boards") },
       { label: t("nav.calendar"), hint: t("palette.view"), run: () => (app.view = "calendar") },
       { label: t("nav.rhythm"), hint: t("palette.view"), run: () => (app.view = "rhythm") },
+      { label: t("nav.vault"), hint: t("palette.view"), run: () => (app.view = "vault") },
       { label: t("nav.settings"), hint: t("palette.view"), run: () => (app.view = "settings") },
       { label: t("nav.capture"), hint: t("palette.action"), run: () => api.openCapture() },
       {

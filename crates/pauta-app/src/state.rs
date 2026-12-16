@@ -12,6 +12,7 @@ pub struct AppState {
     pub index: RwLock<Option<Index>>,
     pub load_error: RwLock<Option<String>>,
     pub watcher: Mutex<Option<notify::RecommendedWatcher>>,
+    pub vault_watcher: Mutex<Option<notify::RecommendedWatcher>>,
     /// Serializes access to `.pauta/reminders.json` between the scheduler and
     /// notification action threads.
     pub reminders_lock: Mutex<()>,
@@ -42,6 +43,16 @@ pub fn refresh(app: &AppHandle) {
     let _ = app.emit("pauta://changed", ());
 }
 
+/// Watches this machine's Obsidian vault, if any, and tells the windows when it changes.
+pub fn watch_vault(app: &AppHandle) {
+    let watcher = crate::settings::vault_root().0.and_then(|root| {
+        crate::watcher::watch(app.clone(), &root, |app| {
+            let _ = app.emit("pauta://vault-changed", ());
+        })
+    });
+    *app.state::<AppState>().vault_watcher.lock().unwrap() = watcher;
+}
+
 /// Switches to a data folder: opens it, watches it, and loads it.
 pub fn activate(app: &AppHandle, root: &Path) -> pauta_core::Result<()> {
     let ws = Workspace::open(root)?;
@@ -53,7 +64,7 @@ pub fn activate(app: &AppHandle, root: &Path) -> pauta_core::Result<()> {
     };
     let state = app.state::<AppState>();
     *state.ws.write().unwrap() = Some(ws.clone());
-    *state.watcher.lock().unwrap() = crate::watcher::watch(app.clone(), ws.root());
+    *state.watcher.lock().unwrap() = crate::watcher::watch(app.clone(), ws.root(), refresh);
     if let Err(e) = ws.auto_archive() {
         eprintln!("arquivamento automático falhou: {e}");
     }

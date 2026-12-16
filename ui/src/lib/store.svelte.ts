@@ -4,7 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { api, errorMessage, type Board, type Card, type Index, type Status, type Today } from "./api";
 import { shouldReturnHome } from "./home/return";
 
-export type View = "home" | "boards" | "calendar" | "rhythm" | "settings";
+export type View = "home" | "boards" | "calendar" | "rhythm" | "vault" | "settings";
 export type CalendarMode = "today" | "month" | "week" | "agenda";
 
 export interface Toast {
@@ -23,6 +23,8 @@ export const app = $state({
   boardId: null as string | null,
   /** Card being dragged on a board, so the board tabs can take it as a drop. */
   draggingCard: null as string | null,
+  /** Vault note open beside the graph, by its path in the vault. */
+  vaultNote: null as string | null,
   /** Card open in the side editor. */
   openCard: null as string | null,
   /** Event open in the editor; "new" with `newEventDate` to create one. */
