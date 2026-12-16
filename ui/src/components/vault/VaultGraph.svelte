@@ -236,14 +236,15 @@
     }
   }
 
-  function up() {
+  function up(e: PointerEvent) {
     if (!drag) return;
     const { node, moved } = drag;
     drag = null;
     if (!node) return;
     node.fx = node.fy = null;
     sim?.alphaTarget(0);
-    if (moved) return;
+    // A gesture the system cancelled is not a click.
+    if (moved || e.type === "pointercancel") return;
     if (node.kind === "note" && node.path) onopen(node.path);
     else if (node.board) onboard(node.board);
   }

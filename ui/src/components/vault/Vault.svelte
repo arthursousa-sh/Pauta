@@ -25,11 +25,18 @@
   const highlight = $derived(query.trim() && index ? new Set(found.map((i) => `n:${index!.notes[i].path}`)) : null);
   const counts = $derived({ notes: index?.notes.length ?? 0, links: data?.links.length ?? 0 });
 
+  /** Guards against an older scan arriving after a newer one. */
+  let scans = 0;
+
   async function loadIndex() {
+    const ticket = ++scans;
     try {
-      index = await api.vaultIndex();
+      const ix = await api.vaultIndex();
+      if (ticket !== scans) return;
+      index = ix;
       problem = null;
     } catch (e) {
+      if (ticket !== scans) return;
       index = null;
       problem = isCmdError(e) && e.kind === "no_vault" ? "none" : errorMessage(e);
     }

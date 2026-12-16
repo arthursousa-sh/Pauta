@@ -84,6 +84,60 @@ if (await hostile.locator(".note .body img[onerror], .note .body script").count(
 // CSS written for Obsidian must not restyle Pauta.
 if (await hostile.locator("style", { hasText: ".note { display: none }" }).count()) problems.push("a note's <style> reached the page");
 
+// A gesture the system cancels is not a click: the node under it stays closed.
+const touch = await newPage("light");
+await touch.emulateMedia({ reducedMotion: "reduce" }); // a settled graph, so nodes stay put
+await touch.click("nav >> text=Vault");
+await touch.waitForSelector('.graph[role="img"]');
+const spot = await touch.evaluate(() => {
+  const c = document.querySelector(".graph canvas");
+  const box = c.getBoundingClientRect();
+  for (let y = box.top + 10; y < box.bottom; y += 6) {
+    for (let x = box.left + 10; x < box.right; x += 6) {
+      c.dispatchEvent(new PointerEvent("pointermove", { clientX: x, clientY: y, bubbles: true }));
+      if (c.style.cursor === "pointer") return { x, y };
+    }
+  }
+  return null;
+});
+if (!spot) problems.push("no node found on the canvas");
+else {
+  await touch.mouse.move(spot.x, spot.y);
+  await touch.mouse.down();
+  await touch.evaluate(() => document.querySelector(".graph canvas").dispatchEvent(new PointerEvent("pointercancel", { pointerId: 1, bubbles: true })));
+  await touch.mouse.up();
+  await touch.waitForTimeout(300);
+  // A note node opens the pane; a board node leaves the tab.
+  const opened = async () => (await touch.locator("#vault-note-title").count()) > 0 || !(await touch.locator(".graph").count());
+  if (await opened()) problems.push("a cancelled pointer opened what was under it");
+  await touch.mouse.click(spot.x, spot.y);
+  await touch.waitForTimeout(300);
+  if (!(await opened())) problems.push("a click on the node found did nothing, so the cancel check proves nothing");
+}
+
+// Scans can finish out of order; the graph keeps the newest one.
+const race = await newPage("light", {
+  init: () => {
+    let calls = 0;
+    window.__override = (cmd) => {
+      if (cmd !== "vault_index") return undefined;
+      const ix = window.__fixtures.vault.index;
+      // The second scan is old and slow: three notes, arriving after the third.
+      if (++calls === 2) return new Promise((r) => setTimeout(() => r({ ...ix, notes: ix.notes.slice(0, 3), links: [] }), 400));
+      return ix;
+    };
+  },
+});
+await race.click("nav >> text=Vault");
+await race.waitForSelector('.graph[role="img"]');
+await race.evaluate(() => {
+  window.__emit("pauta://vault-changed");
+  setTimeout(() => window.__emit("pauta://vault-changed"), 50);
+});
+await race.waitForTimeout(800);
+const raced = await race.locator('.graph[role="img"]').getAttribute("aria-label");
+if (!raced?.includes("8 notas")) problems.push(`an older scan replaced a newer one: ${raced}`);
+
 // Without a vault, the tab says so and points to Settings.
 const none = await newPage("light", {
   init: () => {
