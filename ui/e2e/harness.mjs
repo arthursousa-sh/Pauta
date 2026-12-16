@@ -20,7 +20,7 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
 const fx = fs.mkdtempSync(path.join(os.tmpdir(), "pauta-fx-"));
 execFileSync(path.join(import.meta.dirname, "make-fixtures.sh"), [fx], { stdio: "inherit" });
 const read = (f) => JSON.parse(fs.readFileSync(path.join(fx, f), "utf8"));
-const data = { index: read("index.json"), today: read("today.json"), rhythm: read("rhythm.json"), agenda: read("agenda.json") };
+const data = { index: read("index.json"), today: read("today.json"), rhythm: read("rhythm.json"), agenda: read("agenda.json"), vault: read("vault.json") };
 
 // ---- static server ------------------------------------------------------------
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
@@ -85,7 +85,9 @@ export async function newPage(scheme = "light", { init } = {}) {
           case "get_today": return data.today;
           case "get_rhythm": return data.rhythm;
           case "get_agenda": return data.agenda;
-          case "get_preferences": return { close_to_tray: true, autostart: true, theme: "system" };
+          case "get_preferences": return { close_to_tray: true, autostart: true, theme: "system", vault_root: "/home/arthur/vault", vault_detected: true };
+          case "vault_index": return data.vault.index;
+          case "vault_note": return data.vault.notes[args.path] ?? Promise.reject({ kind: "not_found", message: `não encontrado: ${args.path}` });
           case "mcp_snippet": return { binary: "/usr/bin/pauta-mcp", binary_exists: true, claude_code: "claude mcp add pauta -- pauta-mcp", claude_desktop: "{}" };
           case "list_assets": return [];
           case "find_slots": return [{ local: "2026-10-31T19:00", date: "2026-10-31", time: "19:00" }];

@@ -116,7 +116,7 @@ const recordCalls = () => {
 };
 const check = await newPage("light", { init: recordCalls });
 const shortcuts = await check.locator("nav kbd").allTextContents();
-const expected = ["Alt+1", "Alt+2", "Alt+3", "Alt+4", "Alt+5", "Ctrl+Shift+I", "Ctrl+K"];
+const expected = ["Alt+1", "Alt+2", "Alt+3", "Alt+4", "Alt+5", "Alt+6", "Ctrl+Shift+I", "Ctrl+K"];
 if ([...shortcuts].sort().join() !== [...expected].sort().join()) problems.push(`sidebar shortcuts: ${shortcuts}`);
 // Every shortcut shown in the sidebar is announced to assistive technology and drawn as decoration.
 const kbdProblems = await check.evaluate(() =>

@@ -318,7 +318,7 @@ export interface EventPatch {
 }
 
 export interface CmdError {
-  kind: "conflict" | "not_found" | "invalid" | "rule" | "io" | "no_workspace" | "other";
+  kind: "conflict" | "not_found" | "invalid" | "rule" | "io" | "no_workspace" | "no_vault" | "other";
   message: string;
   disk_content?: string;
   disk_hash?: string;
@@ -351,6 +351,36 @@ export interface Preferences {
   close_to_tray: boolean;
   autostart: boolean;
   theme: "system" | "light" | "dark";
+  /** The Obsidian vault on this machine, chosen in Settings or detected; null when there is none. */
+  vault_root: string | null;
+  vault_detected: boolean;
+}
+
+export interface VaultNoteInfo {
+  /** Relative to the vault, with `/`. */
+  path: string;
+  title: string;
+  /** First path segment; "" at the vault root. */
+  folder: string;
+  /** Board ids from `pauta_quadro`. */
+  boards: string[];
+}
+
+export interface VaultIndex {
+  notes: VaultNoteInfo[];
+  /** Undirected edges as indexes into `notes`. */
+  links: [number, number][];
+  truncated: boolean;
+}
+
+export interface VaultNote {
+  path: string;
+  title: string;
+  /** The text without its YAML header. */
+  body: string;
+  boards: string[];
+  /** Each `[[target]]` in the body → the note it resolves to, or null. */
+  links: Record<string, string | null>;
 }
 
 export interface McpSnippet {
@@ -439,4 +469,7 @@ export const api = {
   mcpSnippet: () => invoke<McpSnippet>("mcp_snippet"),
   openCapture: () => invoke<void>("open_capture"),
   closeCapture: () => invoke<void>("close_capture"),
+  vaultIndex: () => invoke<VaultIndex>("vault_index"),
+  vaultNote: (path: string) => invoke<VaultNote>("vault_note", { path }),
+  openInObsidian: (path: string) => invoke<void>("open_in_obsidian", { path }),
 };
