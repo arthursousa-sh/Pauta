@@ -2,14 +2,20 @@
   // One vault note beside the graph: read-only, its wikilinks navigate, editing happens in Obsidian.
   import { api, type VaultNote } from "../../lib/api";
   import { t } from "../../lib/i18n";
-  import { fail } from "../../lib/store.svelte";
+  import { app, fail } from "../../lib/store.svelte";
+  import { pautaInfo } from "../../lib/vault/pauta-info";
   import { renderNote } from "../../lib/vault/wikilinks";
   import Icon from "../Icon.svelte";
+  import PautaInfo from "./PautaInfo.svelte";
 
   let { note, onopen, onclose }: { note: VaultNote; onopen: (path: string) => void; onclose: () => void } = $props();
 
   const folder = $derived(note.path.includes("/") ? note.path.slice(0, note.path.lastIndexOf("/")) : "");
   const html = $derived(renderNote(note.body, note.links));
+  /** Only the boards Pauta has; a name it does not know is skipped. */
+  const infos = $derived(
+    app.index && app.today ? note.boards.flatMap((id) => pautaInfo(app.index!, id, app.today!.date) ?? []) : [],
+  );
 
   /** No click inside the note may navigate the window away from the app. */
   function click(e: MouseEvent) {
@@ -33,9 +39,15 @@
     <button class="ghost" aria-label={t("common.close")} title={`${t("common.close")} (Esc)`} onclick={onclose}><Icon name="x" /></button>
   </header>
 
+  <div class="scroll">
+  {#each infos as info (info.board.id)}
+    <PautaInfo {info} date={app.today!.date} />
+  {/each}
+
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
   <!-- The links inside are real anchors and keep their keyboard behavior; this only routes the click. -->
   <div class="markdown body" onclick={click}>{@html html}</div>
+  </div>
 </aside>
 
 <style>
@@ -70,9 +82,12 @@
     overflow-wrap: anywhere;
   }
 
-  .body {
+  .scroll {
     flex: 1;
     overflow: auto;
+  }
+
+  .body {
     padding: var(--sp-3) var(--sp-4) var(--sp-5);
   }
 

@@ -129,25 +129,30 @@ function nextLine(board: Board, cards: Card[], index: Index, date: string): Proj
   return first ? { text: first.title, kind: "card", id: first.id } : null;
 }
 
+function summarize(board: Board, index: Index, date: string) {
+  const cards = index.cards.filter((c) => c.board === board.id);
+  const stamped = cards.map(stamp);
+  const moment = stamped.reduce<number | null>((max, s) => (s.moment !== null && (max === null || s.moment > max) ? s.moment : max), null);
+  const summary: ProjectSummary = {
+    id: board.id,
+    name: board.name,
+    updated: moment === null ? null : localDay(new Date(moment).toISOString(), index.config.timezone),
+    last: lastLine(board, stamped),
+    next: nextLine(board, cards, index, date),
+    empty: cards.length === 0,
+  };
+  // Boards with a moment first, then those whose cards carry none, then the empty ones.
+  return { summary, moment, group: moment !== null ? 0 : cards.length ? 1 : 2 };
+}
+
+/** One board's summary, whatever its kind (the Vault tab shows content boards too). */
+export function projectSummary(board: Board, index: Index, date: string): ProjectSummary {
+  return summarize(board, index, date).summary;
+}
+
 /** The boards that are not for content, the most recently touched first. */
 export function projectSummaries(index: Index, date: string): ProjectSummary[] {
-  const rows = index.boards
-    .filter((b) => b.kind !== "content")
-    .map((board) => {
-      const cards = index.cards.filter((c) => c.board === board.id);
-      const stamped = cards.map(stamp);
-      const moment = stamped.reduce<number | null>((max, s) => (s.moment !== null && (max === null || s.moment > max) ? s.moment : max), null);
-      const summary: ProjectSummary = {
-        id: board.id,
-        name: board.name,
-        updated: moment === null ? null : localDay(new Date(moment).toISOString(), index.config.timezone),
-        last: lastLine(board, stamped),
-        next: nextLine(board, cards, index, date),
-        empty: cards.length === 0,
-      };
-      // Boards with a moment first, then those whose cards carry none, then the empty ones.
-      return { summary, moment, group: moment !== null ? 0 : cards.length ? 1 : 2 };
-    });
+  const rows = index.boards.filter((b) => b.kind !== "content").map((board) => summarize(board, index, date));
   // Array.sort is stable, so equal rows keep the order of the boards.
   rows.sort((a, b) => a.group - b.group || (b.moment ?? 0) - (a.moment ?? 0));
   return rows.map((r) => r.summary);
