@@ -89,4 +89,5 @@ cli=(cargo run -q --manifest-path "$root/Cargo.toml" -p pauta-cli -- --root "$tm
 "${cli[@]}" today > "$out/today.json"
 "${cli[@]}" rhythm > "$out/rhythm.json"
 "${cli[@]}" agenda-json 2026-10-01 2026-12-31 > "$out/agenda.json"
+"${cli[@]}" vault-json "$root/examples/sample-vault" > "$out/vault.json"
 echo "fixtures written to $out"
