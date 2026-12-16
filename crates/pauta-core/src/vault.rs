@@ -72,8 +72,12 @@ fn title_of(path: &str) -> String {
     name[..name.len() - 3].to_string()
 }
 
+/// Each board once, in the order written: the interface keys its blocks by board id.
 fn boards_of(doc: &Doc) -> Vec<String> {
-    doc.fields().map(|m| get_list(&m, "pauta_quadro")).unwrap_or_default()
+    let mut boards = doc.fields().map(|m| get_list(&m, "pauta_quadro")).unwrap_or_default();
+    let mut seen = BTreeSet::new();
+    boards.retain(|b| seen.insert(b.clone()));
+    boards
 }
 
 fn read_lossy(path: &Path) -> Result<String> {
@@ -337,7 +341,7 @@ mod tests {
     fn pauta_quadro_text_and_list() {
         let v = vault(&[
             ("one.md", "---\npauta_quadro: crisol\n---\n"),
-            ("two.md", "---\npauta_quadro: [abstract-tex, tcc2]\n---\n"),
+            ("two.md", "---\npauta_quadro: [abstract-tex, tcc2, abstract-tex]\n---\n"),
             ("none.md", "---\npauta_quadro: null\n---\n"),
         ]);
         let ix = scan(v.path()).unwrap();

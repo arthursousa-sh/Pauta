@@ -43,7 +43,7 @@ export function graphData(index: VaultIndex, boards: Board[]): GraphData {
   const known = new Map(boards.map((b) => [b.id, b]));
   const boardNodes = new Map<string, GraphNode>();
   index.notes.forEach((n, i) => {
-    for (const id of new Set(n.boards)) {
+    for (const id of n.boards) {
       const board = known.get(id);
       if (!board) continue;
       if (!boardNodes.has(id)) {
