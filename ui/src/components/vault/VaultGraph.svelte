@@ -164,21 +164,24 @@
       }
     }
 
-    const size = 12 / view.k;
-    ctx.font = `${size}px ${css.getPropertyValue("--font-ui") || "sans-serif"}`;
+    // Labels are drawn in screen pixels: text scaled to a fractional size gets uneven
+    // letter spacing in WebKit.
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.font = `12px ${css.getPropertyValue("--font-ui") || "sans-serif"}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     ctx.lineJoin = "round";
-    ctx.lineWidth = 3 / view.k;
+    ctx.lineWidth = 3;
     ctx.strokeStyle = v("--bg");
     ctx.fillStyle = v("--text");
     for (const n of nodes) {
       const show = view.k >= LABELS_K || n.kind === "board" || n === focus || near?.has(n.id) || highlight?.has(n.id) || n.path === selected;
       if (!show) continue;
       ctx.globalAlpha = lit(n) ? 1 : 0.35;
-      const y = n.y! + n.r * (n.kind === "board" ? 1.25 : 1) + 3 / view.k;
-      ctx.strokeText(n.label, n.x!, y);
-      ctx.fillText(n.label, n.x!, y);
+      const x = n.x! * view.k + view.x;
+      const y = (n.y! + n.r * (n.kind === "board" ? 1.25 : 1)) * view.k + view.y + 3;
+      ctx.strokeText(n.label, x, y);
+      ctx.fillText(n.label, x, y);
     }
     ctx.globalAlpha = 1;
   }
