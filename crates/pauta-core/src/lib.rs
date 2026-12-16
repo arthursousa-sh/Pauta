@@ -25,6 +25,7 @@ pub mod schedule;
 pub mod store;
 pub mod templates;
 pub mod time;
+pub mod vault;
 pub mod yaml;
 
 pub use error::{Error, Result};
