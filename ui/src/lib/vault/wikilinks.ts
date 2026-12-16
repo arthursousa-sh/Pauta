@@ -22,8 +22,8 @@ function wikilink(links: Record<string, string | null>): TokenizerAndRendererExt
     renderer(token) {
       const inner = (token as unknown as WikiToken).inner;
       const bar = inner.indexOf("|");
-      const shown = bar < 0 ? inner : inner.slice(0, bar);
-      // The same key the backend uses: the text before `|`, `#` and `^`, trimmed.
+      const shown = bar < 0 ? inner : inner.slice(0, bar).replace(/\\$/, "");
+      // The same key the backend uses: the text before `|` (or `\|`), `#` and `^`, trimmed.
       const target = shown.split(/[#^]/)[0].trim();
       const label = escape((bar < 0 ? shown : inner.slice(bar + 1)).trim());
       const to = links[target];

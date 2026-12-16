@@ -120,21 +120,26 @@ pub fn scan(root: &Path) -> Result<VaultIndex> {
 /// `![[embed]]`, in order, outside fenced code and inline code.
 pub fn link_targets(body: &str) -> Vec<String> {
     let mut out = Vec::new();
-    let mut fence: Option<&str> = None;
+    // The open fence: its character and length. Any indentation opens one, since a fence
+    // nested in a list is indented; it closes, as in Markdown, only on a line of the same
+    // character, at least as long, with nothing after it.
+    let mut fence: Option<(char, usize)> = None;
     for line in body.lines() {
         let trimmed = line.trim_start();
-        let marker = ["```", "~~~"].into_iter().find(|m| trimmed.starts_with(m));
-        match (fence, marker) {
-            (None, Some(m)) => {
-                fence = Some(m);
+        let mark = trimmed.chars().next().filter(|c| matches!(c, '`' | '~'));
+        let run = mark.map_or(0, |m| trimmed.chars().take_while(|&c| c == m).count());
+        match fence {
+            None if run >= 3 => {
+                fence = mark.map(|m| (m, run));
                 continue;
             }
-            (Some(f), Some(m)) if f == m => {
-                fence = None;
+            Some((m, n)) => {
+                if mark == Some(m) && run >= n && trimmed[run..].trim().is_empty() {
+                    fence = None;
+                }
                 continue;
             }
-            (Some(_), _) => continue,
-            _ => {}
+            None => {}
         }
         // Even segments between backticks are outside inline code.
         for text in line.split('`').step_by(2) {
@@ -143,7 +148,14 @@ pub fn link_targets(body: &str) -> Vec<String> {
                 let after = &rest[start + 2..];
                 let Some(end) = after.find("]]") else { break };
                 let inner = &after[..end];
-                let target = inner.split(['|', '#', '^']).next().unwrap_or("").trim();
+                // Inside a table Obsidian writes the alias bar as `\|`.
+                let target = inner
+                    .split(['|', '#', '^'])
+                    .next()
+                    .unwrap_or("")
+                    .trim()
+                    .trim_end_matches('\\')
+                    .trim();
                 if !target.is_empty() {
                     out.push(target.to_string());
                 }
@@ -366,6 +378,18 @@ mod tests {
     fn links_ignore_code() {
         let body = "```\n[[InFence]]\n```\n`[[Inline]]` and [[Real]]\n~~~md\n[[Tilde]]\n~~~\n";
         assert_eq!(link_targets(body), ["Real"]);
+    }
+
+    #[test]
+    fn links_alias_escaped_in_tables() {
+        assert_eq!(link_targets("| [[Alpha\\|a]] | [[Beta \\|b]] |"), ["Alpha", "Beta"]);
+    }
+
+    #[test]
+    fn fences_close_like_markdown() {
+        // A longer fence holds a shorter one, and a line with an info string never closes.
+        let body = "````md\n```js\n[[Inner]]\n```\n````\n[[After]]\n```\n[[Code]]\n```js\n[[StillCode]]\n```\n[[Real]]";
+        assert_eq!(link_targets(body), ["After", "Real"]);
     }
 
     #[test]

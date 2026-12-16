@@ -21,6 +21,13 @@ describe("renderNote", () => {
     expect(html).not.toContain("<a");
   });
 
+  // Obsidian escapes the alias bar inside tables; the backend keys the link without the backslash.
+  it("resolves an alias written with an escaped bar, in a table or not", () => {
+    expect(renderNote("[[Alpha\\|the alpha]]", links)).toContain('data-note="projetos/Alpha.md">the alpha</a>');
+    const table = renderNote("| a |\n| - |\n| [[Alpha\\|the alpha]] |\n", links);
+    expect(table).toContain('data-note="projetos/Alpha.md">the alpha</a>');
+  });
+
   it("leaves code alone", () => {
     const html = renderNote("`[[Alpha]]`\n\n```\n[[Beta]]\n```\n", links);
     expect(html).not.toContain("data-note");
