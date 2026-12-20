@@ -519,7 +519,7 @@ pub fn set_preference(app: AppHandle, key: String, value: serde_json::Value) -> 
             crate::settings::set("theme", Y::str(t))?
         }
         ("vault_root", serde_json::Value::String(p)) => {
-            if !pauta_core::locate::expand(p).is_dir() {
+            if !crate::settings::vault_dir(p).is_dir() {
                 return Err(CmdError::plain("rule", format!("pasta não encontrada: {p}")));
             }
             crate::settings::set("vault_root", Y::str(p))?;

@@ -28,6 +28,22 @@ describe("renderNote", () => {
     expect(table).toContain('data-note="projetos/Alpha.md">the alpha</a>');
   });
 
+  it("treats a target named like an Object member as any other missing note", () => {
+    expect(renderNote("[[constructor]]", {})).toContain('<span class="unresolved">constructor</span>');
+  });
+
+  it("shows a link to a heading of the same note as text, not as a missing note", () => {
+    expect(renderNote("veja [[#Decisões]] e [[#Prazos|os prazos]]", links)).toContain("<p>veja #Decisões e os prazos</p>");
+  });
+
+  // The window cannot load a vault's images, so the description stands in for the picture.
+  it("names an image instead of showing a broken one", () => {
+    const html = renderNote("![a <b>](anexos/x.png) ![](anexos/y.png)", links);
+    expect(html).not.toContain("<img");
+    expect(html).toContain("[imagem: a &#60;b&#62;]");
+    expect(html).toContain("[imagem: anexos/y.png]");
+  });
+
   it("leaves code alone", () => {
     const html = renderNote("`[[Alpha]]`\n\n```\n[[Beta]]\n```\n", links);
     expect(html).not.toContain("data-note");

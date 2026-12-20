@@ -1,6 +1,7 @@
 // A vault note as HTML: Markdown plus Obsidian's [[wikilinks]], resolved by the backend.
 import DOMPurify from "dompurify";
 import { Marked, type TokenizerAndRendererExtension } from "marked";
+import { t } from "../i18n";
 
 interface WikiToken {
   type: "wikilink";
@@ -26,7 +27,9 @@ function wikilink(links: Record<string, string | null>): TokenizerAndRendererExt
       // The same key the backend uses: the text before `|` (or `\|`), `#` and `^`, trimmed.
       const target = shown.split(/[#^]/)[0].trim();
       const label = escape((bar < 0 ? shown : inner.slice(bar + 1)).trim());
-      const to = links[target];
+      // `[[#Heading]]` points inside this same note: nothing to open, and nothing missing.
+      if (!target) return label;
+      const to = Object.hasOwn(links, target) ? links[target] : null;
       return to ? `<a href="#" data-note="${escape(to)}">${label}</a>` : `<span class="unresolved">${label}</span>`;
     },
   };
@@ -34,10 +37,17 @@ function wikilink(links: Record<string, string | null>): TokenizerAndRendererExt
 
 /** The HTML before sanitizing; exported for the tests, which run without a DOM. */
 export function noteHtml(body: string, links: Record<string, string | null>): string {
-  const md = new Marked({ gfm: true, breaks: false, extensions: [wikilink(links)] });
+  const md = new Marked({
+    gfm: true,
+    breaks: false,
+    extensions: [wikilink(links)],
+    // The window cannot load the vault's images (CSP), so their description stands in for them.
+    renderer: { image: ({ href, text }) => escape(t("vault.image", { name: text || href })) },
+  });
   return md.parse(body, { async: false }) as string;
 }
 
 export function renderNote(body: string, links: Record<string, string | null>): string {
-  return DOMPurify.sanitize(noteHtml(body, links));
+  // `<img>` written as raw HTML would show as a broken picture too.
+  return DOMPurify.sanitize(noteHtml(body, links), { FORBID_TAGS: ["img"] });
 }
