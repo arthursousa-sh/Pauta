@@ -39,12 +39,18 @@ pub fn unset(key: &str) -> pauta_core::Result<()> {
     write_atomic(&app_config_path(), y.as_str())
 }
 
+/// Where a `vault_root` value points. A relative one counts from the home folder: the
+/// watcher reports absolute paths, and the app's working directory depends on who started it.
+pub fn vault_dir(p: &str) -> PathBuf {
+    expand("~").join(expand(p))
+}
+
 /// The Obsidian vault for this machine: the one chosen in Settings, else the one
 /// Obsidian itself has open. The flag says whether it was detected.
 pub fn vault_root() -> (Option<PathBuf>, bool) {
     let m = read().parse().unwrap_or_default();
     if let Some(saved) = get_str(&m, "vault_root").filter(|s| !s.trim().is_empty()) {
-        return (Some(expand(&saved)), false);
+        return (Some(vault_dir(&saved)), false);
     }
     let detected = pauta_core::vault::obsidian_json_paths()
         .iter()
@@ -56,4 +62,16 @@ pub fn vault_root() -> (Option<PathBuf>, bool) {
 pub fn flag(key: &str) -> bool {
     let m = read().parse().unwrap_or_default();
     get_str(&m, key).is_some_and(|v| v == "true")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_relative_vault_counts_from_home() {
+        assert_eq!(vault_dir(".hermes/vault"), expand("~/.hermes/vault"));
+        assert_eq!(vault_dir("~/vault"), expand("~/vault"));
+        assert_eq!(vault_dir("/srv/vault"), PathBuf::from("/srv/vault"));
+    }
 }
