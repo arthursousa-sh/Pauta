@@ -314,6 +314,7 @@ export const ptBR: Record<string, string> = {
   "vault.late": "atrasado",
   "vault.more": "e mais {n}",
   "vault.no_date": "sem data",
+  "vault.image": "[imagem: {name}]",
 
   "settings.title": "Configurações",
   "settings.vault": "Vault do Obsidian",

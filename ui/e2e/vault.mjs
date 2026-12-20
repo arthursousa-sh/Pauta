@@ -80,7 +80,7 @@ await hostile.waitForSelector("#vault-note-title");
 await hostile.click(".note .body a").catch(() => {});
 await hostile.waitForTimeout(300);
 if (await hostile.evaluate(() => window.__xss)) problems.push("a script in a note ran");
-if (await hostile.locator(".note .body img[onerror], .note .body script").count()) problems.push("a note kept an event handler or script");
+if (await hostile.locator(".note .body img, .note .body script").count()) problems.push("a note kept an image or script");
 // CSS written for Obsidian must not restyle Pauta.
 if (await hostile.locator("style", { hasText: ".note { display: none }" }).count()) problems.push("a note's <style> reached the page");
 
